@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SAUVC 2027 — Windows Virtual AUV Autonomy Lab</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #071322; color: #e2e8f0; }
+    header { padding: 12px 20px; background: #0d213a; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e3a5f; }
+    .controls button { margin-left: 6px; padding: 7px 13px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .btn-start { background: #16a34a; color: #fff; }
+    .btn-pause { background: #ca8a04; color: #fff; }
+    .btn-reset { background: #475569; color: #fff; }
+    .btn-estop { background: #dc2626; color: #fff; }
+    .layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; padding: 14px; }
+    .card { background: #0f2540; border: 1px solid #1e3a5f; border-radius: 10px; padding: 12px; }
+    #scene3d { width: 100%; height: 420px; border-radius: 8px; overflow: hidden; background: #041d2d; }
+    #camImg { width: 100%; border-radius: 8px; background: #041d2d; min-height: 220px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; font-size: 13px; }
+    .m-box { background: #091a2e; padding: 8px; border-radius: 6px; }
+    .m-val { font-size: 16px; font-weight: 700; color: #38bdf8; }
+    pre { background: #091a2e; padding: 8px; border-radius: 6px; font-size: 12px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>SAUVC 2027</strong> — Virtual AUV Autonomy Lab (Windows Native)</div>
+    <div class="controls">
+      <button class="btn-start" onclick="cmd('start')">Start</button>
+      <button class="btn-pause" onclick="cmd('pause')">Pause</button>
+      <button class="btn-reset" onclick="cmd('reset')">Reset</button>
+      <button class="btn-estop" onclick="cmd('estop')">Emergency Stop</button>
+    </div>
+  </header>
+  <div class="layout">
+    <div class="card">
+      <h3 style="margin:0 0 8px">3D Pool Simulation</h3>
+      <div id="scene3d"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 8px">Virtual Camera (Gate Detection)</h3>
+      <img id="camImg" alt="Live Virtual Camera" />
+      <div class="metrics">
+        <div class="m-box">Mission<div class="m-val" id="mState">INIT</div></div>
+        <div class="m-box">Crossings<div class="m-val" id="mCross">0</div></div>
+        <div class="m-box">Depth<div class="m-val" id="mDepth">1.20 m</div></div>
+        <div class="m-box">Distance<div class="m-val" id="mDist">0.00 m</div></div>
+        <div class="m-box">Confidence<div class="m-val" id="mConf">0.00</div></div>
+        <div class="m-box">Yaw<div class="m-val" id="mYaw">0.00 rad</div></div>
+      </div>
+      <h4 style="margin:10px 0 4px">Thrusters (T1–T8)</h4>
+      <pre id="thrusters">[0, 0, 0, 0, 0, 0, 0, 0]</pre>
+    </div>
+  </div>
+  <script>
+    async function cmd(a) { await fetch('/api/control/' + a, { method: 'POST' }); }
+
+    // Three.js 3D Pool Scene
+    const el = document.getElementById('scene3d');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x062638);
+    const camera = new THREE.PerspectiveCamera(55, el.clientWidth / 420, 0.1, 100);
+    camera.position.set(-7.5, 6.0, 9.5);
+    camera.lookAt(0, -1, 0);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(el.clientWidth, 420);
+    el.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0x88ccff, 0.8));
+    const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+    dir.position.set(5, 12, 6);
+    scene.add(dir);
+
+    // Pool floor grid
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(25, 15),
+      new THREE.MeshStandardMaterial({ color: 0x0e4f6b })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -2.5;
+    scene.add(floor);
+    scene.add(new THREE.GridHelper(25, 25, 0x1e7fa8, 0x104c68).translateY(-2.49));
+
+    // Gate (Orange)
+    const gateGroup = new THREE.Group();
+    const gMat = new THREE.MeshStandardMaterial({ color: 0xff660d });
+    const postGeo = new THREE.CylinderGeometry(0.05, 0.05, 1.28, 12);
+    const leftPost = new THREE.Mesh(postGeo, gMat); leftPost.position.set(0, 0, 0.75);
+    const rightPost = new THREE.Mesh(postGeo, gMat); rightPost.position.set(0, 0, -0.75);
+    const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 12), gMat);
+    topBar.rotation.x = Math.PI / 2; topBar.position.set(0, 0.64, 0);
+    gateGroup.add(leftPost, rightPost, topBar);
+    gateGroup.position.set(1.5, -1.2, 0);
+    scene.add(gateGroup);
+
+    // AUV (Yellow + blue thrusters)
+    const auvGroup = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.25, 0.42), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.26), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+    nose.position.set(0.3, 0, 0);
+    auvGroup.add(hull, nose);
+    scene.add(auvGroup);
+
+    function animate() { requestAnimationFrame(animate); renderer.render(scene, camera); }
+    animate();
+
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/telemetry');
+    ws.onmessage = (e) => {
+      const d = JSON.parse(e.data);
+      document.getElementById('mState').textContent = d.mission_state;
+      document.getElementById('mCross').textContent = d.crossings;
+      document.getElementById('mDepth').textContent = d.depth_m.toFixed(2) + ' m';
+      document.getElementById('mDist').textContent = d.distance_m.toFixed(2) + ' m';
+      document.getElementById('mConf').textContent = d.confidence.toFixed(2);
+      document.getElementById('mYaw').textContent = d.auv.rpy[2].toFixed(2) + ' rad';
+      document.getElementById('thrusters').textContent = JSON.stringify(d.thrusters);
+      if (d.camera_jpg_b64) document.getElementById('camImg').src = 'data:image/jpeg;base64,' + d.camera_jpg_b64;
+
+      // Map sim (X fwd, Y left, Z up) -> Three.js (X, Y up, Z)
+      auvGroup.position.set(d.auv.pos[0], d.auv.pos[2], -d.auv.pos[1]);
+      auvGroup.rotation.y = d.auv.rpy[2];
+    };
+  </script>
+</body>
+</html>

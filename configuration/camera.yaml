@@ -1,0 +1,16 @@
+# Virtual & Real Camera Configuration
+camera:
+  width: 640
+  height: 480
+  fps: 15
+  horizontal_fov_rad: 1.3962634  # 80 deg
+  mount_offset_body_m: [0.26, 0.0, 0.03]
+  intrinsics:
+    fx: 381.36
+    fy: 381.36
+    cx: 320.0
+    cy: 240.0
+  effects:
+    noise_std: 3.0
+    blur_kernel: 0
+    turbidity: 0.12

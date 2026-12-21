@@ -1,0 +1,15 @@
+# SAUVC 2027 Windows Virtual AUV Lab — Simulation Configuration
+simulation:
+  pool:
+    length_m: 25.0      # Provisional pool length (X axis)
+    width_m: 15.0       # Provisional pool width (Y axis)
+    depth_m: 2.5        # Provisional pool depth (Z in [-2.5, 0.0])
+  start_position: [-5.0, 0.0, -1.2]
+  return_position: [-5.0, 0.0, -1.2]
+  return_tolerance_m: 0.8
+  environment:
+    visibility_m: 12.0
+    turbidity: 0.12     # 0.0 (clear) to 1.0 (heavy)
+    lighting: 1.0       # 0.2 (dim) to 1.5 (bright)
+    water_color_rgb: [20, 65, 95]
+    current_world_mps: [0.0, 0.0, 0.0]

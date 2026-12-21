@@ -1,0 +1,8 @@
+# Provisional PID Controller Gains
+controllers:
+  surge: { kp: 1.2, ki: 0.04, kd: 0.25, max_output: 1.0, deadband: 0.02 }
+  sway:  { kp: 1.1, ki: 0.04, kd: 0.25, max_output: 0.8, deadband: 0.02 }
+  heave: { kp: 1.4, ki: 0.08, kd: 0.30, max_output: 0.9, deadband: 0.02 }
+  roll:  { kp: 1.0, ki: 0.00, kd: 0.20, max_output: 0.5, deadband: 0.01 }
+  pitch: { kp: 1.0, ki: 0.00, kd: 0.20, max_output: 0.5, deadband: 0.01 }
+  yaw:   { kp: 1.3, ki: 0.03, kd: 0.30, max_output: 0.8, deadband: 0.01 }

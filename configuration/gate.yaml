@@ -1,0 +1,16 @@
+# Provisional Gate Configuration (Replace with official SAUVC 2027 measurements)
+gate:
+  width_m: 1.50              # Provisional opening width
+  height_m: 1.20             # Provisional opening height
+  frame_thickness_m: 0.08
+  color_rgb: [255, 102, 13]
+  default_pose:
+    x: 3.0
+    y: 0.0
+    z: -1.2
+    yaw_rad: 0.0
+  randomization:
+    x_range: [1.5, 5.0]
+    y_range: [-2.0, 2.0]
+    z_range: [-1.4, -0.9]
+    yaw_range_rad: [-0.45, 0.45]

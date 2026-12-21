@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.mp4
+*.db
+dataset/images/
+dataset/training/
+dataset/validation/
+dataset/testing/
+diagnostics/*.json
